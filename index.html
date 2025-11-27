@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física: Calor Latente y Fase</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX para fórmulas matemáticas -->
+    <link rel="stylesheet" href="https://unpkg.com/katex@0.16.9/dist/katex.min.css">
+    <script src="https://unpkg.com/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://unpkg.com/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            /* TEMA AZUL (Cambio de Fase/Hielo/Vapor) */
+            background-color: #f0f9ff; /* Sky-50 */
+            color: #0c4a6e; /* Sky-900 */
+            background-image: 
+                radial-gradient(circle at top left, rgba(14, 165, 233, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.15) 0%, transparent 40%);
+        }
+        .quiz-panel {
+            background-color: #ffffff;
+            border: 1px solid #bae6fd; /* Sky-200 */
+            box-shadow: 0 10px 15px -3px rgba(3, 105, 161, 0.1), 0 4px 6px -2px rgba(3, 105, 161, 0.05);
+        }
+        .option-btn {
+            background-color: #f8fafc;
+            border-color: #e0f2fe; /* Sky-100 */
+            color: #0369a1; /* Sky-700 */
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:not(:disabled):hover {
+            border-color: #0ea5e9; /* Sky-500 */
+            background-color: #e0f2fe;
+            color: #0284c7;
+            transform: translateX(4px);
+        }
+        .option-btn.correct {
+            background-color: #dcfce7; /* Green-100 */
+            color: #166534;
+            border-color: #86efac;
+        }
+        .option-btn.incorrect {
+            background-color: #fee2e2; /* Red-100 */
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+        .primary-btn {
+            /* Botones Azules */
+            background-color: #0284c7; /* Sky-600 */
+            color: white;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .primary-btn:hover { background-color: #0369a1; } /* Sky-700 */
+        .primary-btn:active { transform: scale(0.98); }
+
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="quiz-container" class="w-full max-w-3xl quiz-panel p-6 sm:p-8 rounded-xl shadow-2xl my-8 relative overflow-hidden">
+        
+        <!-- Decoración de fondo sutil -->
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600"></div>
+
+        <!-- PANTALLA DE INICIO -->
+        <div id="start-screen" class="text-center">
+            <div class="mb-6 inline-block p-4 rounded-full bg-sky-100 text-4xl">🧊</div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-sky-900 tracking-tight mb-2">Calor Latente y Cambios de Fase</h1>
+            <p class="text-lg text-sky-700 mb-8">Fusión, Vaporización y Gráficas de Calentamiento</p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center max-w-lg mx-auto">
+                <button id="linear-mode-btn" class="primary-btn font-bold py-3 px-6 rounded-lg text-lg flex-1 shadow-lg">
+                    Modo Lineal
+                </button>
+                <button id="select-mode-btn" class="bg-white border-2 border-sky-500 text-sky-600 hover:bg-sky-50 font-bold py-3 px-6 rounded-lg text-lg flex-1 transition-colors">
+                    Elegir Problema
+                </button>
+            </div>
+            <div id="problem-list" class="flex flex-col gap-3 mt-8 hidden text-left"></div>
+        </div>
+
+        <!-- PANTALLA DE PREGUNTA -->
+        <div id="question-screen" class="hidden">
+            <!-- Barra de progreso -->
+            <div class="flex justify-between text-xs font-bold text-sky-400 mb-1" id="progress-header">
+                <span>PROGRESO</span>
+                <span id="progress-text">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 h-3 rounded-full mb-6 overflow-hidden" id="progress-bar-container">
+                <div id="progress-bar" class="bg-gradient-to-r from-cyan-400 to-blue-600 h-full rounded-full" style="width: 0%; transition: width 0.5s ease-in-out;"></div>
+            </div>
+
+            <div id="question-content" class="transition-opacity duration-500">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-sky-600 px-2 py-1 bg-sky-100 rounded" id="question-counter"></span>
+                    <div>
+                        <button id="tip-btn" class="text-sm font-semibold text-indigo-500 hover:text-indigo-700 underline pr-2">💡 Ver Pista</button>
+                        <span class="text-xs text-gray-400 uppercase tracking-widest" id="topic-tag">TEMA</span>
+                    </div>
+                </div>
+                
+                <h2 class="text-xl sm:text-2xl text-gray-900 mt-2 font-semibold leading-relaxed" id="question-text"></h2>
+                
+                <div id="image-container" class="my-6 text-center hidden">
+                    <img id="q-image" class="inline-block border border-sky-200 rounded-lg shadow-md max-h-64 max-w-full" src="" alt="Diagrama">
+                </div>
+
+                <!-- Contenedor de Pista (Estilo Azul/Indigo) -->
+                <div id="tip-container" class="hidden p-4 rounded-lg mt-6 bg-indigo-50 border-l-4 border-indigo-400">
+                    <p class="font-bold text-indigo-800 mb-2 text-base">💡 Pista:</p>
+                    <div id="tip-text" class="text-indigo-700 leading-relaxed"></div>
+                </div>
+
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-8"></div>
+
+                <!-- Retroalimentación -->
+                <div id="feedback-container" class="hidden p-5 rounded-lg mt-4 text-sm border-l-4 bg-gray-50">
+                    <div class="font-bold text-lg mb-3 flex items-center" id="feedback-title"></div>
+                    <div class="h-px w-full bg-gray-200 my-3"></div>
+                    <p class="font-bold text-gray-700 mb-2 text-base">Explicación:</p>
+                    <div id="feedback-explanation" class="text-gray-600 leading-relaxed space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- Navegación -->
+            <div class="flex flex-col sm:flex-row gap-4 mt-8 pt-4 border-t border-sky-100">
+                <button id="back-btn" class="bg-gray-200 text-gray-700 hover:bg-gray-300 font-bold py-3 px-6 rounded-lg text-lg hidden sm:w-1/3">Anterior</button>
+                <button id="next-btn" class="primary-btn w-full font-bold py-3 px-6 rounded-lg text-lg hidden shadow-md">Siguiente ➡</button>
+            </div>
+            <button id="main-menu-btn" class="text-sky-500 hover:text-sky-700 font-medium text-sm mt-6 w-full text-center underline">Volver al Menú Principal</button>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="results-screen" class="hidden text-center">
+            <div class="mb-6 text-6xl">🏆</div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">¡Práctica Finalizada!</h2>
+            <p class="text-lg text-gray-600 mb-8">Has dominado los Cambios de Fase.</p>
+            
+            <div class="relative inline-block mb-8">
+                <svg class="w-40 h-40 transform -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="transparent" stroke="#bae6fd" stroke-width="8" />
+                    <circle id="score-circle" cx="50" cy="50" r="45" fill="transparent" stroke="#0284c7" stroke-width="8" stroke-dasharray="283" stroke-dashoffset="0" stroke-linecap="round" />
+                </svg>
+                <div class="absolute top-0 left-0 w-full h-full flex items-center justify-center">
+                    <span class="text-4xl font-bold text-sky-700" id="score-display">0/0</span>
+                </div>
+            </div>
+
+            <p id="rank-text" class="text-xl text-sky-600 font-bold mb-8 uppercase tracking-wide"></p>
+            <button id="restart-btn" class="primary-btn w-full font-bold py-3 px-6 rounded-lg text-lg shadow-lg">Intentar de Nuevo 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATOS DEL QUIZ (11 Problemas) ---
+        const quizData = [
+            {
+                name: "Ejemplo: Fusión del Hielo",
+                topic: "Calor Latente (Lf)",
+                question: "<strong>Ejemplo.</strong> ¿Cuánto calor se requiere para fundir completamente un cubo de hielo de $2.0 \\text{ kg}$ que ya está a $0^{\\circ}\\text{C}$? <br>(Dato: $L_f = 334 \\times 10^3 \\text{ J/kg}$)",
+                options: [
+                    { text: "$668 \\text{ kJ}$", correct: true },
+                    { text: "$334 \\text{ kJ}$", correct: false },
+                    { text: "$167 \\text{ kJ}$", correct: false },
+                    { text: "$0 \\text{ J}$", correct: false }
+                ],
+                solution: {
+                    text: `Para un cambio de fase sin cambio de temperatura, usamos $Q = mL$.<br><br>
+                           <strong>Paso 1: Identificar datos.</strong><br>
+                           $m = 2.0 \\text{ kg}$<br>
+                           $L_f = 334 \\times 10^3 \\text{ J/kg} = 334 \\text{ kJ/kg}$<br><br>
+                           <strong>Paso 2: Calcular Q.</strong><br>
+                           $Q = mL_f$<br>
+                           $Q = (2.0 \\text{ kg})(334 \\text{ kJ/kg})$<br>
+                           $Q = 668 \\text{ kJ}$`
+                },
+                tip: "Usa la fórmula de calor latente $Q = mL$. Como es fusión (sólido a líquido), usa $L_f$."
+            },
+            {
+                name: "Evaporación de Oxígeno Líquido",
+                topic: "Calor Latente (Lv)",
+                question: "<strong>1.</strong> Si se suministran $3.40 \\times 10^5 \\text{ J}$ de energía a un contenedor de oxígeno líquido a $-183^{\\circ}\\text{C}$, ¿cuánto oxígeno se puede evaporar? (Dato: $L_v \\approx 2.13 \\times 10^5 \\text{ J/kg}$)",
+                options: [
+                    { text: "$1.60 \\text{ kg}$", correct: true },
+                    { text: "$0.63 \\text{ kg}$", correct: false },
+                    { text: "$1.50 \\text{ kg}$", correct: false },
+                    { text: "$7.24 \\times 10^{10} \\text{ kg}$", correct: false }
+                ],
+                solution: {
+                    text: `El oxígeno ya está en su punto de ebullición ($-183^{\\circ}\\text{C}$), así que todo el calor se usa para el cambio de fase.<br><br>
+                           <strong>Paso 1: Fórmula.</strong><br>
+                           $Q = mL_v \\Rightarrow m = \\frac{Q}{L_v}$<br><br>
+                           <strong>Paso 2: Sustitución.</strong><br>
+                           $Q = 3.40 \\times 10^5 \\text{ J}$<br>
+                           $L_v = 2.13 \\times 10^5 \\text{ J/kg}$<br><br>
+                           $m = \\frac{3.40 \\times 10^5}{2.13 \\times 10^5} = \\frac{3.40}{2.13}$<br>
+                           $m \\approx 1.596 \\text{ kg}$`
+                },
+                tip: "El problema pregunta por la 'cantidad' (masa) que se evapora. Usa $Q = mL_v$ y despeja la masa $m$."
+            },
+            {
+                name: "Fundición de Plata",
+                topic: "Calorimetría + Cambio de Fase",
+                question: "<strong>2.</strong> ¿Cuánto calor se necesita para fundir $23.50 \\text{ kg}$ de plata que está inicialmente a $25^{\\circ}\\text{C}$?<br>(Datos Plata: $T_{\\text{fusión}} = 960^{\\circ}\\text{C}$, $c = 230 \\text{ J}/(\\text{kg}\\cdot^{\\circ}\\text{C})$, $L_f = 88 \\times 10^3 \\text{ J/kg}$)",
+                options: [
+                    { text: "$7.12 \\times 10^6 \\text{ J}$", correct: true },
+                    { text: "$2.07 \\times 10^6 \\text{ J}$", correct: false },
+                    { text: "$5.05 \\times 10^6 \\text{ J}$", correct: false },
+                    { text: "$9.19 \\times 10^6 \\text{ J}$", correct: false }
+                ],
+                solution: {
+                    text: `Este es un proceso de dos pasos: primero calentar la plata sólida hasta su punto de fusión, y luego fundirla.<br><br>
+                           <strong>Paso 1: Calentar hasta el punto de fusión ($Q_1$).</strong><br>
+                           $\\Delta T = 960 - 25 = 935^{\\circ}\\text{C}$<br>
+                           $Q_1 = mc\\Delta T = (23.50)(230)(935)$<br>
+                           $Q_1 = 5,053,675 \\text{ J}$<br><br>
+                           <strong>Paso 2: Fundir la plata ($Q_2$).</strong><br>
+                           $Q_2 = mL_f = (23.50)(88,000)$<br>
+                           $Q_2 = 2,068,000 \\text{ J}$<br><br>
+                           <strong>Paso 3: Calor Total.</strong><br>
+                           $Q_{\\text{total}} = Q_1 + Q_2$<br>
+                           $Q_{\\text{total}} = 5,053,675 + 2,068,000 = 7,121,675 \\text{ J}$<br>
+                           En notación científica: $\\approx 7.12 \\times 10^6 \\text{ J}$`
+                },
+                tip: "¡No puedes fundirla directamente! 1) Primero calcula el calor sensible para subir la temperatura de $25^{\\circ}\\text{C}$ a $960^{\\circ}\\text{C}$ ($mc\\Delta T$). 2) Luego suma el calor latente para fundirla ($mL_f$)."
+            },
+            {
+                name: "Evaporación durante el Ejercicio",
+                topic: "Calor Latente (Evaporación)",
+                question: "<strong>3.</strong> Durante el ejercicio, una persona puede liberar $185 \\text{ kcal}$ de calor en 25 min mediante la evaporación de agua (a $20^{\\circ}\\text{C}$) de la piel. ¿Cuánta agua se ha perdido? (Dato: A $20^{\\circ}\\text{C}$, $L_v \\approx 585 \\text{ kcal/kg}$)",
+                options: [
+                    { text: "$0.316 \\text{ kg}$", correct: true },
+                    { text: "$0.343 \\text{ kg}$", correct: false },
+                    { text: "$3.16 \\text{ kg}$", correct: false },
+                    { text: "$0.185 \\text{ kg}$", correct: false }
+                ],
+                solution: {
+                    text: `La evaporación del sudor retira calor del cuerpo. Usamos la fórmula de calor latente.<br><br>
+                           <strong>Paso 1: Identificar datos.</strong><br>
+                           $Q = 185 \\text{ kcal}$ (Calor TOTAL)<br>
+                           $L_v = 585 \\text{ kcal/kg}$ (Valor a temperatura corporal/piel)<br>
+                           <em>*¡Ojo! El tiempo (25 min) es un dato extra. Como ya tenemos el calor total ($Q$), no necesitamos el tiempo para hallar la masa total.</em><br><br>
+                           <strong>Paso 2: Calcular masa.</strong><br>
+                           $Q = mL_v \\Rightarrow m = \\frac{Q}{L_v}$<br>
+                           $m = \\frac{185}{585} \\approx 0.316 \\text{ kg}$<br><br>
+                           <em>Nota: El $L_v$ del agua a $100^{\\circ}\\text{C}$ es 539 kcal/kg, pero a $20^{\\circ}\\text{C}$ requiere más energía romper los enlaces, por eso usamos 585.</em>`
+                },
+                tip: "Usa la relación básica $Q = mL$. El tiempo no se usa porque te piden la cantidad TOTAL de agua, y te dan la energía TOTAL ($185 \\text{ kcal}$)."
+            },
+            {
+                name: "Mezcla de Vapor y Hielo",
+                topic: "Equilibrio Térmico + Cambio de Fase",
+                question: "<strong>4.</strong> ¿Qué masa de vapor a $100^{\\circ}\\text{C}$ debe añadirse a $1.00 \\text{ kg}$ de hielo a $0^{\\circ}\\text{C}$ para obtener agua líquida a $30^{\\circ}\\text{C}$?",
+                options: [
+                    { text: "$0.180 \\text{ kg}$", correct: true },
+                    { text: "$0.150 \\text{ kg}$", correct: false },
+                    { text: "$1.00 \\text{ kg}$", correct: false },
+                    { text: "$0.033 \\text{ kg}$", correct: false }
+                ],
+                solution: {
+                    text: `Planteamos el equilibrio: $Q_{\\text{perdido (vapor)}} = Q_{\\text{ganado (hielo)}}$.<br><br>
+                           <strong>Lado del Vapor (Pierde Calor):</strong><br>
+                           1. Condensación ($100^{\\circ} \\to 100^{\\circ}$ liq): $m_s L_v$<br>
+                           2. Enfriamiento ($100^{\\circ} \\to 30^{\\circ}$): $m_s c (100-30)$<br>
+                           $Q_{\\text{perdido}} = m_s (540 + 1(70)) = 610 m_s$ (en kcal)<br><br>
+                           <strong>Lado del Hielo (Gana Calor):</strong><br>
+                           1. Fusión ($0^{\\circ} \\to 0^{\\circ}$ liq): $m_i L_f$<br>
+                           2. Calentamiento ($0^{\\circ} \\to 30^{\\circ}$): $m_i c (30-0)$<br>
+                           $Q_{\\text{ganado}} = 1.0 (80 + 1(30)) = 110 \\text{ kcal}$<br><br>
+                           <strong>Igualando:</strong><br>
+                           $610 m_s = 110$<br>
+                           $m_s = \\frac{110}{610} \\approx 0.180 \\text{ kg}$`
+                },
+                tip: "El vapor hace dos cosas: se condensa ($mL_v$) y luego el agua caliente se enfría ($mc\\Delta T$). El hielo hace dos cosas: se funde ($mL_f$) y luego el agua fría se calienta ($mc\\Delta T$). Iguala el calor perdido con el ganado."
+            },
+            {
+                name: "Cubo de Hielo en Nitrógeno",
+                topic: "Equilibrio Térmico (Enfriamiento vs. Evaporación)",
+                question: "<strong>5.</strong> Un cubo de hielo de $28 \\text{ g}$ en su punto de fusión ($0^{\\circ}\\text{C}$) se deja caer en un contenedor aislado de nitrógeno líquido. ¿Cuánto nitrógeno se evapora si está en su punto de ebullición de $77 \\text{ K}$ y tiene un calor latente de vaporización de $200 \\text{ kJ/kg}$? <br>(Asuma $c_{\\text{hielo}} = 2100 \\text{ J}/(\\text{kg}\\cdot\\text{K})$)",
+                options: [
+                    { text: "$0.058 \\text{ kg}$", correct: true },
+                    { text: "$0.115 \\text{ kg}$", correct: false },
+                    { text: "$0.028 \\text{ kg}$", correct: false },
+                    { text: "$0.250 \\text{ kg}$", correct: false }
+                ],
+                solution: {
+                    text: `El hielo <strong>no se funde</strong>, ya que el nitrógeno está mucho más frío ($77 \\text{ K} = -196^{\\circ}\\text{C}$). El hielo simplemente se enfría, y ese calor liberado evapora el nitrógeno.<br><br>
+                           <strong>Paso 1: Calor perdido por el Hielo (Enfriamiento).</strong><br>
+                           $T_i = 0^{\\circ}\\text{C} = 273 \\text{ K}$. $T_f = 77 \\text{ K}$.<br>
+                           $\\Delta T = 273 - 77 = 196 \\text{ K}$.<br>
+                           $Q_{\\text{hielo}} = m c \\Delta T = (0.028 \\text{ kg})(2100)(196)$<br>
+                           $Q_{\\text{hielo}} \\approx 11,525 \\text{ J}$<br><br>
+                           <strong>Paso 2: Calor ganado por Nitrógeno (Evaporación).</strong><br>
+                           $Q_{\\text{N2}} = m_{\\text{N2}} L_v$. ($L_v = 200 \\text{ kJ/kg} = 200,000 \\text{ J/kg}$)<br>
+                           $11,525 = m_{\\text{N2}} (200,000)$<br>
+                           $m_{\\text{N2}} = \\frac{11,525}{200,000} \\approx 0.0576 \\text{ kg}$`
+                },
+                tip: "El hielo *pierde* calor enfriándose (solo cambia su temperatura, no de fase). El nitrógeno *gana* ese calor para evaporarse ($Q=mL$). ¡Cuidado con las unidades de kJ a J!"
+            },
+            {
+                name: "Caldera de Hierro",
+                topic: "Potencia y Calor Latente",
+                question: "<strong>6.</strong> Una caldera de hierro de $180 \\text{ kg}$ contiene $730 \\text{ kg}$ de agua a $18^{\\circ}\\text{C}$. Un calentador suministra energía a una tasa de $58,000 \\text{ kJ/h}$. ¿Cuánto tiempo tarda el agua en: <br>a) alcanzar el punto de ebullición ($100^{\\circ}\\text{C}$)?<br>b) convertirse totalmente en vapor?<br>(Datos: $c_{\\text{Fe}}=450$, $c_{\\text{agua}}=4186$ J/kg$\\cdot^{\\circ}$C, $L_v=2260$ kJ/kg)",
+                options: [
+                    { text: "a) 4.4 h, b) 32.9 h", correct: true },
+                    { text: "a) 5.2 h, b) 28.5 h", correct: false },
+                    { text: "a) 3.5 h, b) 15.0 h", correct: false },
+                    { text: "a) 4.4 h, b) 25.0 h", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Parte a) Tiempo para hervir:</strong><br>
+                           Se deben calentar la caldera Y el agua de $18^{\\circ}$ a $100^{\\circ}$ ($\\Delta T = 82^{\\circ}$).<br>
+                           $Q_{\\text{a}} = (m_{\\text{Fe}}c_{\\text{Fe}} + m_{\\text{w}}c_{\\text{w}})\\Delta T$<br>
+                           $Q_{\\text{a}} = (180 \\cdot 0.45 \\text{ kJ/kgC} + 730 \\cdot 4.186 \\text{ kJ/kgC}) \\cdot 82$<br>
+                           $Q_{\\text{a}} = (81 + 3055.8) \\cdot 82 \\approx 257,218 \\text{ kJ}$<br>
+                           $t_{\\text{a}} = Q/P = 257,218 / 58,000 \\approx 4.43 \\text{ h}$<br><br>
+                           <strong>Parte b) Tiempo TOTAL (hervir + vaporizar):</strong><br>
+                           Calor para vaporizar agua ($100^{\\circ} \\text{liq} \\to 100^{\\circ} \\text{vap}$):<br>
+                           $Q_{\\text{vap}} = m_{\\text{w}} L_v = 730 \\cdot 2260 = 1,649,800 \\text{ kJ}$<br>
+                           $Q_{\\text{total}} = 257,218 + 1,649,800 = 1,907,018 \\text{ kJ}$<br>
+                           $t_{\\text{total}} = 1,907,018 / 58,000 \\approx 32.88 \\text{ h}$`
+                },
+                tip: "La potencia $P = 58,000 \\text{ kJ/h}$ es la velocidad de suministro de energía. Tiempo $t = Q/P$. Recuerda que tanto la caldera como el agua deben calentarse primero (a). Luego, SOLO el agua se evapora (b)."
+            },
+            {
+                name: "Calor Latente del Mercurio",
+                topic: "Calorimetría Experimental",
+                question: "<strong>7.</strong> Determine el $L_f$ del mercurio con estos datos: $1.00 \\text{ kg}$ de Hg sólido en su punto de fusión ($-39.0^{\\circ}\\text{C}$) se pone en un calorímetro de aluminio de $0.620 \\text{ kg}$ con $0.400 \\text{ kg}$ de agua a $12.80^{\\circ}\\text{C}$. La temperatura de equilibrio es $5.06^{\\circ}\\text{C}$.<br>(Datos: $c_{\\text{Al}}=900$, $c_{\\text{Hg(l)}}=140$, $c_{\\text{agua}}=4186$ J/kg$\\cdot^{\\circ}$C)",
+                options: [
+                    { text: "$1.11 \\times 10^4 \\text{ J/kg}$", correct: true },
+                    { text: "$3.33 \\times 10^5 \\text{ J/kg}$", correct: false },
+                    { text: "$2.45 \\times 10^3 \\text{ J/kg}$", correct: false },
+                    { text: "$1.50 \\times 10^4 \\text{ J/kg}$", correct: false }
+                ],
+                solution: {
+                    text: `El agua y el aluminio pierden calor; el mercurio se funde y luego se calienta.<br>
+                           <strong>Calor Perdido (Agua + Al):</strong><br>
+                           $\\Delta T_{\\text{loss}} = 12.80 - 5.06 = 7.74^{\\circ}\\text{C}$<br>
+                           $Q_{\\text{loss}} = (0.4 \\cdot 4186 + 0.62 \\cdot 900) \\cdot 7.74$<br>
+                           $Q_{\\text{loss}} = (1674.4 + 558) \\cdot 7.74 \\approx 17,279 \\text{ J}$<br><br>
+                           <strong>Calor Ganado (Hg):</strong><br>
+                           $\\Delta T_{\\text{gain}} = 5.06 - (-39.0) = 44.06^{\\circ}\\text{C}$<br>
+                           $Q_{\\text{gain}} = m L_f + m c_{\\text{Hg}} \\Delta T$<br>
+                           $17,279 = (1)L_f + (1)(140)(44.06)$<br>
+                           $17,279 = L_f + 6,168.4$<br>
+                           $L_f = 17,279 - 6,168.4 = 11,110.6 \\text{ J/kg}$`
+                },
+                tip: "$Q_{\\text{ganado}} = Q_{\\text{perdido}}$. El mercurio entra sólido a su punto de fusión, así que primero gana calor latente ($mL_f$) para fundirse, y luego calor sensible ($mc\\Delta T$) para llegar a la temperatura de equilibrio."
+            },
+            {
+                name: "Bala de Plomo Derretida",
+                topic: "Energía Cinética a Calor",
+                question: "<strong>8.</strong> Una bala de plomo de $6.2 \\text{ g}$ choca contra un marco de puerta y se funde completamente. Si la bala fue disparada a temperatura ambiente ($20^{\\circ}\\text{C}$), ¿cuál es la velocidad mínima de disparo? <br>(Datos Pb: $T_m=327^{\\circ}\\text{C}$, $c=130 \\text{ J/kg}\\cdot^{\\circ}\\text{C}$, $L_f=22,900 \\text{ J/kg}$)",
+                options: [
+                    { text: "$354 \\text{ m/s}$", correct: true },
+                    { text: "$250 \\text{ m/s}$", correct: false },
+                    { text: "$500 \\text{ m/s}$", correct: false },
+                    { text: "$180 \\text{ m/s}$", correct: false }
+                ],
+                solution: {
+                    text: `La energía cinética se convierte en calor para calentar y fundir el plomo.<br>
+                           $KE = Q_{\\text{calentar}} + Q_{\\text{fundir}}$<br>
+                           $\\frac{1}{2}mv^2 = mc\\Delta T + mL_f$ (La masa $m$ se cancela).<br>
+                           $\\frac{1}{2}v^2 = c(T_m - T_i) + L_f$<br>
+                           $\\Delta T = 327 - 20 = 307^{\\circ}\\text{C}$<br>
+                           $\\frac{1}{2}v^2 = (130)(307) + 22,900$<br>
+                           $\\frac{1}{2}v^2 = 39,910 + 22,900 = 62,810$<br>
+                           $v^2 = 125,620 \\Rightarrow v = \\sqrt{125,620} \\approx 354.4 \\text{ m/s}$`
+                },
+                tip: "Iguala la Energía Cinética ($\\frac{1}{2}mv^2$) con el calor total necesario ($mc\\Delta T + mL_f$). Nota que la masa se cancela, así que no importa si son 6.2g o 100kg."
+            },
+            {
+                name: "Patinador sobre Hielo",
+                topic: "Fricción y Calor Latente",
+                question: "<strong>9.</strong> Un patinador de $64 \\text{ kg}$ a $7.5 \\text{ m/s}$ se desliza hasta detenerse. Asumiendo que el hielo está a $0^{\\circ}\\text{C}$ y el 50% del calor generado por fricción lo absorbe el hielo, ¿cuánto hielo se derrite? <br>($L_f = 334 \\times 10^3 \\text{ J/kg}$)",
+                options: [
+                    { text: "$2.7 \\text{ g}$", correct: true },
+                    { text: "$5.4 \\text{ g}$", correct: false },
+                    { text: "$1.3 \\text{ g}$", correct: false },
+                    { text: "$10.8 \\text{ g}$", correct: false }
+                ],
+                solution: {
+                    text: `La fricción convierte la energía cinética en calor.<br>
+                           <strong>Paso 1: Energía Cinética Inicial.</strong><br>
+                           $KE = \\frac{1}{2}Mv^2 = 0.5(64)(7.5)^2 = 1800 \\text{ J}$<br><br>
+                           <strong>Paso 2: Calor absorbido por el hielo.</strong><br>
+                           $Q = 50\\% \\text{ de } KE = 0.5 \\times 1800 = 900 \\text{ J}$<br><br>
+                           <strong>Paso 3: Masa derretida.</strong><br>
+                           $Q = m_{\\text{hielo}} L_f$<br>
+                           $900 = m_{\\text{hielo}} (334,000)$<br>
+                           $m_{\\text{hielo}} = \\frac{900}{334,000} \\approx 0.00269 \\text{ kg} = 2.69 \\text{ g}$`
+                },
+                tip: "Calcula toda la energía cinética del patinador. Solo la mitad de esa energía se usa para fundir el hielo ($Q = mL_f$)."
+            },
+            {
+                name: "Calorímetro con Hielo",
+                topic: "Equilibrio Térmico Complejo",
+                question: "<strong>10.</strong> Un cubo de hielo a $-8.5^{\\circ}\\text{C}$ se coloca en un calorímetro de aluminio de $85 \\text{ g}$ con $310 \\text{ g}$ de agua a $20.0^{\\circ}\\text{C}$. El sistema se equilibra a $17.0^{\\circ}\\text{C}$. ¿Cuál era la masa del cubo de hielo? <br>(Datos: $c_{\\text{hielo}}=2100$, $L_f=334,000$, $c_{\\text{agua}}=4186$, $c_{\\text{Al}}=900$ J/kg$\\cdot^{\\circ}$C)",
+                options: [
+                    { text: "$9.7 \\text{ g}$", correct: true },
+                    { text: "$15.2 \\text{ g}$", correct: false },
+                    { text: "$5.4 \\text{ g}$", correct: false },
+                    { text: "$8.1 \\text{ g}$", correct: false }
+                ],
+                solution: {
+                    text: `El agua y el aluminio se enfrían (pierden calor). El hielo se calienta, se funde y se calienta como agua (gana calor).<br>
+                           <strong>Calor Perdido (Agua + Al):</strong><br>
+                           $\\Delta T = 20 - 17 = 3^{\\circ}\\text{C}$<br>
+                           $Q_{\\text{perdido}} = (0.310 \\cdot 4186 + 0.085 \\cdot 900) \\cdot 3$<br>
+                           $Q_{\\text{perdido}} = (1297.7 + 76.5) \\cdot 3 = 4122.6 \\text{ J}$<br><br>
+                           <strong>Calor Ganado (Hielo $m$):</strong><br>
+                           1. Sólido ($-8.5 \\to 0$): $m(2100)(8.5) = 17,850 m$<br>
+                           2. Fusión: $m(334,000) = 334,000 m$<br>
+                           3. Líquido ($0 \\to 17$): $m(4186)(17) = 71,162 m$<br>
+                           $Q_{\\text{ganado}} = m(17,850 + 334,000 + 71,162) = 423,012 m$<br><br>
+                           <strong>Igualando:</strong><br>
+                           $423,012 m = 4122.6 \\Rightarrow m \\approx 0.0097 \\text{ kg} = 9.7 \\text{ g}$`
+                },
+                tip: "El hielo sufre 3 procesos: calentarse hasta 0, fundirse, y calentarse ya como agua hasta 17 grados. Escribe la ecuación $Q_{\\text{ganado}} = Q_{\\text{perdido}}$ con la masa $m$ como incógnita."
+            },
+            {
+                name: "Bala en Bloque de Hielo",
+                topic: "Colisión y Cambio de Fase",
+                question: "<strong>11.</strong> Una bala de $55 \\text{ g}$ a $250 \\text{ m/s}$ penetra un bloque de hielo a $0^{\\circ}\\text{C}$ y se detiene dentro. Asumiendo que la temperatura de la bala no cambia apreciablemente, ¿cuánto hielo se derrite? <br>($L_f = 334 \\times 10^3 \\text{ J/kg}$)",
+                options: [
+                    { text: "$5.1 \\text{ g}$", correct: true },
+                    { text: "$1.2 \\text{ g}$", correct: false },
+                    { text: "$10.5 \\text{ g}$", correct: false },
+                    { text: "$0.5 \\text{ g}$", correct: false }
+                ],
+                solution: {
+                    text: `Toda la energía cinética de la bala se disipa como calor en el hielo, provocando su fusión.<br>
+                           <strong>Paso 1: Energía Cinética.</strong><br>
+                           $KE = \\frac{1}{2}mv^2 = 0.5(0.055 \\text{ kg})(250)^2$<br>
+                           $KE = 0.5(0.055)(62,500) = 1718.75 \\text{ J}$<br><br>
+                           <strong>Paso 2: Fusión del Hielo.</strong><br>
+                           $Q = KE = 1718.75 \\text{ J}$<br>
+                           $Q = m_{\\text{hielo}} L_f$<br>
+                           $1718.75 = m_{\\text{hielo}} (334,000)$<br>
+                           $m_{\\text{hielo}} = \\frac{1718.75}{334,000} \\approx 0.00514 \\text{ kg} = 5.14 \\text{ g}$`
+                },
+                tip: "Asume que el 100% de la Energía Cinética ($\\frac{1}{2}mv^2$) se convierte en calor latente ($mL$) para fundir el hielo."
+            }
+        ];
+
+        // --- LÓGICA DEL SISTEMA ---
+        let currentQuestionIndex = 0;
+        let isLinearMode = false;
+        let score = 0;
+        let totalQuestions = quizData.length;
+
+        // Elementos del DOM
+        let startScreen, questionScreen, resultsScreen, linearModeBtn, selectModeBtn, problemList;
+        let questionCounter, topicTag, questionText, optionsContainer, feedbackContainer;
+        let feedbackTitle, feedbackExplanation, nextBtn, backBtn, progressBar, progressText;
+        let progressHeader, progressBarContainer, imageContainer, qImage, tipBtn, tipContainer, tipText;
+        let mainMenuBtn, restartBtn;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // ASIGNAR Elementos del DOM
+            startScreen = document.getElementById('start-screen');
+            questionScreen = document.getElementById('question-screen');
+            resultsScreen = document.getElementById('results-screen');
+            linearModeBtn = document.getElementById('linear-mode-btn');
+            selectModeBtn = document.getElementById('select-mode-btn');
+            problemList = document.getElementById('problem-list');
+            
+            questionCounter = document.getElementById('question-counter');
+            topicTag = document.getElementById('topic-tag');
+            questionText = document.getElementById('question-text');
+            optionsContainer = document.getElementById('options-container');
+            feedbackContainer = document.getElementById('feedback-container');
+            feedbackTitle = document.getElementById('feedback-title');
+            feedbackExplanation = document.getElementById('feedback-explanation');
+            nextBtn = document.getElementById('next-btn');
+            backBtn = document.getElementById('back-btn');
+            progressBar = document.getElementById('progress-bar');
+            progressText = document.getElementById('progress-text');
+            progressHeader = document.getElementById('progress-header');
+            progressBarContainer = document.getElementById('progress-bar-container');
+            imageContainer = document.getElementById('image-container');
+            qImage = document.getElementById('q-image');
+
+            tipBtn = document.getElementById('tip-btn');
+            tipContainer = document.getElementById('tip-container');
+            tipText = document.getElementById('tip-text');
+            mainMenuBtn = document.getElementById('main-menu-btn');
+            restartBtn = document.getElementById('restart-btn');
+
+            // ASIGNAR Event Listeners
+            linearModeBtn.addEventListener('click', () => {
+                isLinearMode = true;
+                resetState();
+                startScreen.classList.add('hidden');
+                questionScreen.classList.remove('hidden');
+                loadQuestion(0);
+            });
+
+            selectModeBtn.addEventListener('click', () => {
+                isLinearMode = false;
+                problemList.innerHTML = '';
+                problemList.classList.remove('hidden');
+                
+                quizData.forEach((q, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left p-4 rounded-lg border border-sky-200 bg-white hover:bg-sky-50 hover:border-sky-400 transition-all font-medium text-sky-900';
+                    btn.innerHTML = `<span class="font-bold text-sky-600 mr-2">#${idx+1}</span> ${q.name}`;
+                    btn.onclick = () => {
+                        resetState();
+                        currentQuestionIndex = idx;
+                        startScreen.classList.add('hidden');
+                        questionScreen.classList.remove('hidden');
+                        loadQuestion(idx);
+                    };
+                    problemList.appendChild(btn);
+                });
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentQuestionIndex < totalQuestions - 1) {
+                    loadQuestion(currentQuestionIndex + 1);
+                } else {
+                    finishQuiz();
+                }
+            });
+
+            backBtn.addEventListener('click', () => {
+                if (currentQuestionIndex > 0) {
+                    loadQuestion(currentQuestionIndex - 1);
+                }
+            });
+
+            mainMenuBtn.addEventListener('click', () => {
+                questionScreen.classList.add('hidden');
+                resultsScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+
+            restartBtn.addEventListener('click', () => {
+                resetState();
+                resultsScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+
+            renderMath();
+        });
+
+        function renderMath() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: "$$", right: "$$", display: true},
+                        {left: "$", right: "$", display: false}
+                    ]
+                });
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function loadQuestion(index) {
+            const data = quizData[index];
+            currentQuestionIndex = index;
+
+            // Reset de UI
+            questionCounter.textContent = `PROBLEMA ${index + 1} DE ${totalQuestions}`;
+            topicTag.textContent = data.topic || "Física";
+            questionText.innerHTML = data.question;
+            feedbackContainer.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Lógica Pista
+            tipContainer.classList.add('hidden');
+            tipBtn.classList.remove('hidden');
+            tipText.innerHTML = data.tip || "No hay pistas disponibles.";
+            tipBtn.onclick = () => {
+                tipContainer.classList.remove('hidden');
+                tipBtn.classList.add('hidden');
+                renderMath();
+            };
+
+            // Botones Nav
+            if (isLinearMode) {
+                backBtn.classList.toggle('hidden', index === 0);
+                progressHeader.classList.remove('hidden');
+                progressBarContainer.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+                progressHeader.classList.add('hidden');
+                progressBarContainer.classList.add('hidden');
+            }
+
+            // Imagen
+            if (data.image) {
+                qImage.src = data.image;
+                imageContainer.classList.remove('hidden');
+            } else {
+                imageContainer.classList.add('hidden');
+            }
+
+            // Opciones
+            optionsContainer.innerHTML = '';
+            let opts = [...data.options];
+            if (!data.answered) shuffleArray(opts);
+
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full p-4 border-2 rounded-xl text-left font-medium text-lg relative overflow-hidden';
+                btn.innerHTML = opt.text;
+                
+                // FIX: Marcar el botón correcto internamente.
+                if (opt.correct) {
+                    btn.dataset.isCorrect = "true";
+                }
+                
+                if (data.answered) {
+                    btn.disabled = true;
+                    if (opt.correct) btn.classList.add('correct');
+                    if (data.selectedAnswer === opt.text && !opt.correct) btn.classList.add('incorrect');
+                } else {
+                    btn.onclick = () => checkAnswer(btn, opt, data);
+                }
+                
+                optionsContainer.appendChild(btn);
+            });
+
+            if (data.answered) {
+                showFeedback(data);
+                if (isLinearMode) nextBtn.classList.remove('hidden');
+                tipContainer.classList.remove('hidden');
+                tipBtn.classList.add('hidden');
+            }
+
+            updateProgress();
+            renderMath();
+        }
+
+        function checkAnswer(btn, option, data) {
+            data.answered = true;
+            data.selectedAnswer = option.text;
+            
+            const allBtns = optionsContainer.querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            tipContainer.classList.remove('hidden');
+            tipBtn.classList.add('hidden');
+
+            if (option.correct) {
+                if(isLinearMode) score++;
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('incorrect');
+                // FIX: Buscar el botón correcto usando el atributo 'data-is-correct'
+                allBtns.forEach(b => {
+                    if (b.dataset.isCorrect === "true") {
+                        b.classList.add('correct');
+                    }
+                });
+            }
+
+            showFeedback(data);
+            updateProgress();
+            
+            if (isLinearMode) {
+                nextBtn.classList.remove('hidden');
+                if (currentQuestionIndex === totalQuestions - 1) {
+                    nextBtn.textContent = "Ver Resultados 🏆";
+                } else {
+                    nextBtn.textContent = "Siguiente ➡";
+                }
+            }
+        }
+
+        function showFeedback(data) {
+            feedbackContainer.classList.remove('hidden');
+            const correctOpt = data.options.find(o => o.correct);
+            const isCorrect = data.selectedAnswer === correctOpt.text;
+
+            if (isCorrect) {
+                feedbackContainer.className = 'p-5 rounded-lg mt-4 border-l-4 bg-green-50 border-green-500 text-green-900';
+                feedbackTitle.innerHTML = `<span class="text-2xl mr-2">✅</span> ¡Correcto!`;
+            } else {
+                feedbackContainer.className = 'p-5 rounded-lg mt-4 border-l-4 bg-red-50 border-red-500 text-red-900';
+                feedbackTitle.innerHTML = `<span class="text-2xl mr-2">❌</span> Incorrecto`;
+            }
+            feedbackExplanation.innerHTML = data.solution.text;
+            renderMath();
+        }
+
+        function updateProgress() {
+            const answeredCount = quizData.filter(q => q.answered).length;
+            const pct = (answeredCount / totalQuestions) * 100;
+            progressBar.style.width = `${pct}%`;
+            progressText.textContent = `${Math.round(pct)}%`;
+        }
+
+        function finishQuiz() {
+            questionScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            const radius = 45;
+            const circumference = 2 * Math.PI * radius;
+            const percentage = score / totalQuestions;
+            const offset = circumference - (percentage * circumference);
+            
+            const scoreCircle = document.getElementById('score-circle');
+            scoreCircle.style.strokeDashoffset = circumference;
+            
+            setTimeout(() => {
+                scoreCircle.style.transition = "stroke-dashoffset 1.5s ease-out";
+                scoreCircle.style.strokeDashoffset = offset;
+            }, 100);
+
+            document.getElementById('score-display').textContent = `${score}/${totalQuestions}`;
+            
+            let rank = "";
+            if (percentage === 1) rank = "❄️ Maestro del Cero Absoluto ❄️";
+            else if (percentage >= 0.8) rank = "💧 Experto en Fluidos 💧";
+            else if (percentage >= 0.5) rank = "☁️ Aprendiz de Vapor";
+            else rank = "🧊 Congelado... Intenta de nuevo 🧊";
+            
+            document.getElementById('rank-text').textContent = rank;
+        }
+
+        function resetState() {
+            quizData.forEach(q => {
+                q.answered = false;
+                q.selectedAnswer = null;
+            });
+            score = 0;
+            currentQuestionIndex = 0;
+            updateProgress();
+        }
+    </script>
+</body>
+</html>
